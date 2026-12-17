@@ -39,6 +39,32 @@
         }
         return ofpPages.join("\n");
     };
+    const getOfp2MapData = (file) => {
+        const reader = new FileReader();
+        return new Promise((resolve, reject) => {
+            reader.onload = (event) => {
+                try {
+                    const data = JSON.parse(event.target.result);
+                    if (!data || data.format !== 'ofp2map' || data.formatVersion !== 1 || data.payloadType !== 'ofpText') {
+                        reject(Error("Fichier .ofp2map invalide."));
+                        return;
+                    }
+                    const ofpText = data?.payload?.ofpText;
+                    if (!ofpText || typeof ofpText !== 'string') {
+                        reject(Error("Le fichier .ofp2map ne contient pas de texte OFP valide."));
+                        return;
+                    }
+                    const rawTakeOffTime = data?.payload?.takeOffTime;
+                    const takeOffTime = Number.isFinite(rawTakeOffTime) ? rawTakeOffTime : parseInt(rawTakeOffTime, 10);
+                    resolve({ofpText, takeOffTime});
+                } catch (error) {
+                    reject(Error("Fichier .ofp2map illisible."));
+                }
+            };
+            reader.onerror = () => reject(Error("Fichier .ofp2map illisible."));
+            reader.readAsText(file);
+        });
+    };
     export const ready = new Deferred();
     let pdfWorker;
     export function preload() {
@@ -56,14 +82,21 @@
 <script>
     import { createEventDispatcher, onMount } from 'svelte';
     import {showGramet, ofp as ofpStore, ofpStatus, selectedAircraftType, takeOffTime, swUpdated} from '../stores';
-    import {focusMap, savePreviousOFP, deletePreviousOFP, getPreviousOFPText, getPreviousTakeOFF} from './utils';
+    import {focusMap, savePreviousOFP, savePreviousTakeOFF, deletePreviousOFP, getPreviousOFPText, getPreviousTakeOFF} from './utils';
     export let kmlOptions;
     let disabled = false;
+    const ofp2mapMimetype = 'application/json';
 
     let name = "file";
     let label = "Choisir un OFP";
 
     const dispatch = createEventDispatcher();
+    const isOfp2MapFile = (file) => {
+        if (!file) return false;
+        const lowerName = (file.name || '').toLowerCase();
+        // the picker can only filter on .txt (not .ofp2map.txt), the content is validated afterwards
+        return lowerName.endsWith('.ofp2map') || lowerName.endsWith('.txt') || file.type === ofp2mapMimetype || file.type === 'application/vnd.ofp2map+json';
+    };
 
     const getOFP = (file) => {
         const reader = new FileReader();
@@ -122,6 +155,23 @@
             disabled = false;
             return;
         }
+        if (isOfp2MapFile(file)) {
+            getOfp2MapData(file)
+            .then(({ofpText, takeOffTime}) => reload(ofpText, takeOffTime, true))
+            .catch((err) => {
+                $ofpStatus = err;
+                $ofpStore = undefined;
+                deletePreviousOFP();
+                console.trace(err);
+            }).finally(() => {
+                form.blur();
+                form.reset();
+                target.blur();
+                focusMap();
+                disabled = false;
+            });
+            return;
+        }
         ready.promise.then(() => {
             $ofpStatus = 'loading';
             dispatch('change');
@@ -145,10 +195,10 @@
             });
         });
     };
-    function reload(text) {
+    function reload(text, importedTakeOFF = undefined, save = false) {
         $showGramet = false; // must be set here and not in App.svelte (why ?)
         preload();
-        ready.promise.then(() => {
+        return ready.promise.then(() => {
             $ofpStatus = 'loading';
             dispatch('change');
             window.location.hash = '#/map';//TODO must be here and not in the then promise below to avoid map centering issues. Why ?
@@ -167,7 +217,14 @@
                 $ofpStore = ofp;
                 $selectedAircraftType = ofp.infos.aircraftType;
                 $ofpStatus = 'success';
-                const previousTakeOFF = getPreviousTakeOFF(ofp);
+                if (save) {
+                    savePreviousOFP(ofp);
+                }
+                const hasImportedTakeOFF = Number.isFinite(importedTakeOFF);
+                if (save && hasImportedTakeOFF) {
+                    savePreviousTakeOFF(importedTakeOFF);
+                }
+                const previousTakeOFF = (hasImportedTakeOFF) ? importedTakeOFF : getPreviousTakeOFF(ofp);
                 $takeOffTime = (previousTakeOFF) ? new Date(previousTakeOFF) : new Date(ofp.infos.ofpOFF.getTime());
             }).catch(err => {
                 console.log(text);
@@ -241,14 +298,14 @@
         <label on:keydown="{simulateClickOnInput}" tabindex="0" class="input-group-text btn btn-primary" for="{name}">
             <span class="d-block d-sm-none">OFP…</span>
             <span class="d-none d-sm-block">Sélectionner</span>
-            <input id={name} name={name} type="file" accept="application/pdf" on:change={process} disabled={disabled} on:click|once={preload} hidden>
+            <input id={name} name={name} type="file" accept="application/pdf,.txt,.ofp2map" on:change={process} disabled={disabled} on:click|once={preload} hidden>
         </label>
     </div>
     {:else}
         <label on:keydown="{simulateClickOnInput}" tabindex="0" class="input-group-text btn btn-outline-secondary btn-sm">
             <span class="d-block d-sm-none">OFP…</span>
             <span class="d-none d-sm-block">Changer</span>
-            <input id={name} name={name} type="file" accept="application/pdf" on:change={process} hidden>
+            <input id={name} name={name} type="file" accept="application/pdf,.txt,.ofp2map" on:change={process} hidden>
         </label>
     {/if}
 </form>

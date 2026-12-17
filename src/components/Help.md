@@ -346,6 +346,8 @@ Bug: Sur un iPad en ios 17 (iPadOS < 17.4), il faut faire une rotation de l'écr
 
 Il reste néanmoins possible de lancer un plugin depuis le pavé d'informations du vol dans la barre de menu, en choisissant Plugins dans le menu.
 
+Dans ce même menu, l'entrée **Partager** permet d'envoyer un fichier `.ofp2map` à un autre appareil. Cette option permet de partager l'OFP avec les PNC sans pour autant leur transmettre le PDF complet.
+
 <details>
     <summary tabindex="-1"><b>Cliquez ici</b> pour afficher l'ancienne documentation sur les plugins</summary>
     <div>

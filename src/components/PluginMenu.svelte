@@ -19,9 +19,60 @@
     import plugins from "../plugins.json";
     export let close;
     export let addInfos = false;
+    let canShareOfp2map = false;
+    const ofp2mapMimetype = 'text/plain';
+    // Chromium only shares files with an allowlisted extension (.txt), Safari accepts .ofp2map (Chrome on iOS has no "Chrome/" in its UA)
+    const ofp2mapExtension = /Chrome\//.test(navigator.userAgent) ? '.ofp2map.txt' : '.ofp2map';
+    const isFileShareSupported = () => {
+        if (!(navigator && navigator.share && navigator.canShare && window.File)) return false;
+        try {
+            const testFile = new File(['{}'], 'ofp2map' + ofp2mapExtension, {type: ofp2mapMimetype});
+            return navigator.canShare({files: [testFile]});
+        } catch (error) {
+            return false;
+        }
+    };
+    const getOfp2MapFilename = (ofp) => {
+        const flightDate = ofp.infos.ofpOUT.toISOString().split('T')[0];
+        const str = `${flightDate}_${ofp.infos.flightNo}_${ofp.infos.depICAO}-${ofp.infos.destICAO}_${ofp.infos.ofp}`;
+        return str.replace(/[ \/]/g, "_").replace(/:/g, '') + ofp2mapExtension;
+    };
+    const getOfp2MapFile = (ofp, takeOffTime) => {
+        const data = {
+            format: 'ofp2map',
+            formatVersion: 1,
+            payloadType: 'ofpText',
+            createdAt: new Date().toISOString(),
+            appVersion: 'APP_VERSION',
+            metadata: {
+                flightNo: ofp.infos.flightNo,
+                depICAO: ofp.infos.depICAO,
+                destICAO: ofp.infos.destICAO,
+                ofp: ofp.infos.ofp
+            },
+            payload: {
+                ofpText: ofp.text,
+                takeOffTime: (takeOffTime) ? takeOffTime.getTime() : null
+            }
+        };
+        return new File([JSON.stringify(data)], getOfp2MapFilename(ofp), {type: ofp2mapMimetype});
+    };
+    $: canShareOfp2map = isFileShareSupported();
 
     $: flipDirection = (Math.random() <0.5) ? 'flipHead' : 'flipTail';
 
+    export const shareOfp2map = async (e) => {
+        e.preventDefault();
+        if (!$ofp || !isFileShareSupported()) return false;
+        try {
+            const file = getOfp2MapFile($ofp, $takeOffTime);
+            if (!navigator.canShare({files: [file]})) return false;
+            await navigator.share({title: 'OFP2MAP', files: [file]});
+        } catch(err) {
+            console.log(err);
+        }
+        return false;
+    };
     export const shareOFP = async (e) => {
         if (!(navigator && navigator.share)) {e.preventDefault(); return false;}
         const linkElement = (e.target.closest('a') || e.target);
@@ -111,6 +162,7 @@
     </li>
     {#if (navigator && navigator.share)}
         <hr>
+        <li><a class="text-reset text-decoration-none" class:unavailable={!canShareOfp2map} aria-disabled={!canShareOfp2map} title={!canShareOfp2map ? 'Partage de fichier non disponible sur cet appareil' : undefined} href="#top" on:click={shareOfp2map}><span class="icon">📤</span><span class="label">Partager</span>{#if !canShareOfp2map}<small class="disabledHint">(non dispo)</small>{/if}</a></li>
         <li><a class="text-reset text-decoration-none" href="#top" on:click|preventDefault={shareOFP}><span class="icon">🧩</span><span class="label">Plugins</span></a></li>
     {/if}
 </menu>
@@ -149,6 +201,14 @@
         height: 2em;
         line-height: 2em; /* only useful for the .coin */
         align-items: center;
+    }
+    menu>li a.unavailable {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    menu>li .disabledHint {
+        margin-left: 0.4em;
+        font-size: 0.5em;
     }
     .coin {
         font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
