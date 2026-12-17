@@ -18,6 +18,19 @@
         const tokenizedText = await page.getTextContent();
         return tokenizedText.items.map(token => token.str).join((pageNo === 1) ? " ": "");
     };
+    const removeCrewPairingDetails = (text) => {
+        const startMatch = /\bCREW\s+PAIRING\b/i.exec(text);
+        if (!startMatch) return text;
+        const start = startMatch.index;
+        const endMatch = /\bGenerated\b/i.exec(text.slice(start));
+        const end = endMatch ? start + endMatch.index : text.length;
+        const crewPairingText = text.slice(start, end);
+        const cleanedCrewPairingText = crewPairingText.replace(
+            /Technical\s+Crew[\s\S]*?(?=DATE\s+Flight\s+number\b)/iu,
+            ''
+        );
+        return text.slice(0, start) + cleanedCrewPairingText + text.slice(end);
+    };
     const getOFPText = async (source) => {
         const pdfjsLib = window['pdfjs-dist/build/pdf'];
         const ofpPages = [];
@@ -37,7 +50,7 @@
                 ofpPages.push(pageText); // for ROSTERING and TSV
             }
         }
-        return ofpPages.join("\n");
+        return removeCrewPairingDetails(ofpPages.join("\n"));
     };
     const getOfp2MapData = (file) => {
         const reader = new FileReader();
@@ -196,6 +209,7 @@
         });
     };
     function reload(text, importedTakeOFF = undefined, save = false) {
+        text = removeCrewPairingDetails(text);
         $showGramet = false; // must be set here and not in App.svelte (why ?)
         preload();
         return ready.promise.then(() => {
