@@ -3,6 +3,20 @@
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.21.0] - 2026-12-17
+
+### Fixed
+
+- Les predictions de Kp n'étaient plus actualisées correctement.
+
+### Added
+
+- Possibilité de partager l'OFP avec les PNC sans envoyer le dossier OFP complet (sa diffusion a été restreinte récemment).
+
+Il faut aller sur la carte dans le menu Plugins 🧩 (en haut à droite, pavé d'informations du vol) et choisir l'option **Partager**. Cela permet d'envoyer le fichier `.ofp2map` contenant uniquement les informations nécessaires. Ce fichier se limite à la rotation anonymisée (calcul FTL) et aux informations essentielles pour le vol (route, FPL). C'est un fichier au format texte que vous pouvez consulter. Il peut toujours contenir des données sensibles, donc à partager sous votre responsabilité.
+
+Vous transmettez le fichier texte par Airdrop au destinataire qui peut le charger dans OFP2MAP comme s'il s'agissait d'un dossier OFP complet au format PDF.
+
 ## [1.20.31] - 2026-07-11
 
 ### Changed
