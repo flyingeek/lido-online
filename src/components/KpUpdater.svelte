@@ -157,6 +157,7 @@
 </script>
 <script>
     import {onMount} from "svelte";
+    import {get} from "svelte/store";
     import {ofp} from "../stores";
 
     const predictedKpUpdated = async (event) => {
@@ -193,7 +194,7 @@
 
         const unsubscribe = ofp.subscribe(async () => {
             const inCache = await isInCache();
-            if (inCache && $Kp !== undefined) { // if offline we still need to load the predictions if not loaded yet
+            if (inCache && get(Kp) !== undefined) { // if offline we still need to load the predictions if not loaded yet
                 //console.log('ping noaa (ofp change)'); //predictedKpUpdate will do the real load if needed
                 fetch('CONF_NOAA_KP_JSON').catch(() => {return;});
             }else{
