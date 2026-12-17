@@ -298,14 +298,14 @@
         <label on:keydown="{simulateClickOnInput}" tabindex="0" class="input-group-text btn btn-primary" for="{name}">
             <span class="d-block d-sm-none">OFP…</span>
             <span class="d-none d-sm-block">Sélectionner</span>
-            <input id={name} name={name} type="file" accept="application/pdf,.txt,.ofp2map" on:change={process} disabled={disabled} on:click|once={preload} hidden>
+            <input id={name} name={name} type="file" accept="application/pdf,.txt" on:change={process} disabled={disabled} on:click|once={preload} hidden>
         </label>
     </div>
     {:else}
         <label on:keydown="{simulateClickOnInput}" tabindex="0" class="input-group-text btn btn-outline-secondary btn-sm">
             <span class="d-block d-sm-none">OFP…</span>
             <span class="d-none d-sm-block">Changer</span>
-            <input id={name} name={name} type="file" accept="application/pdf,.txt,.ofp2map" on:change={process} hidden>
+            <input id={name} name={name} type="file" accept="application/pdf,.txt" on:change={process} hidden>
         </label>
     {/if}
 </form>

@@ -21,8 +21,7 @@
     export let addInfos = false;
     let canShareOfp2map = false;
     const ofp2mapMimetype = 'text/plain';
-    // Chromium only shares files with an allowlisted extension (.txt), Safari accepts .ofp2map (Chrome on iOS has no "Chrome/" in its UA)
-    const ofp2mapExtension = /Chrome\//.test(navigator.userAgent) ? '.ofp2map.txt' : '.ofp2map';
+    const ofp2mapExtension = '.ofp2map.txt';
     const isFileShareSupported = () => {
         if (!(navigator && navigator.share && navigator.canShare && window.File)) return false;
         try {
