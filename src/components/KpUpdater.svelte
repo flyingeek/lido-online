@@ -192,7 +192,7 @@
             return inCache;
         }
 
-        const unsubscribe = ofp.subscribe(async () => {
+        const handleOfpChange = async () => {
             const inCache = await isInCache();
             if (inCache && get(Kp) !== undefined) { // if offline we still need to load the predictions if not loaded yet
                 //console.log('ping noaa (ofp change)'); //predictedKpUpdate will do the real load if needed
@@ -201,7 +201,14 @@
                 //console.log('loading noaa kp store (ofp change)');
                 fetchNoaaKpAndSet();
             }
-        });
+        };
+
+        // Trigger load immediately if OFP is already loaded
+        if (get(ofp)) {
+            handleOfpChange();
+        }
+
+        const unsubscribe = ofp.subscribe(handleOfpChange);
         return () => {
             unsubscribe();
             if (navigator && navigator.serviceWorker){
