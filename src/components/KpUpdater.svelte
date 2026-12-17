@@ -32,10 +32,25 @@
     const setNoaaKp = (data) => {
         try {
             const timetable = [];
-            for (let i=data.length - 1; i>=1; i--){
-                const [d, k] = data[i];
-                const t = Date.parse(d.replace(' ', 'T') + 'Z'); // Safari needs the T
-                timetable.push([t, parseFloat(k)])
+            for (let i=data.length - 1; i>=0; i--){
+                const item = data[i];
+                let t, k;
+                
+                // Handle new format: {time_tag: "...", kp: ...}
+                if (typeof item === 'object' && item.time_tag !== undefined) {
+                    t = Date.parse(item.time_tag + 'Z');
+                    k = parseFloat(item.kp);
+                } 
+                // Handle old format: ["...", "..."]
+                else if (Array.isArray(item)) {
+                    const [d, kVal] = item;
+                    t = Date.parse(d.replace(' ', 'T') + 'Z'); // Safari needs the T
+                    k = parseFloat(kVal);
+                }
+                
+                if (!isNaN(t) && !isNaN(k)) {
+                    timetable.push([t, k]);
+                }
             }
             if (timetable.length > 0) {
                 noaaKp.set(timetable);
@@ -49,7 +64,7 @@
         .then(response => response.json())
         .then(data => setNoaaKp(data))
         .catch(function(error) {
-            console.log('Could not update Kp store', error);
+            console.error('Could not update Kp store', error);
         });
     };
     export const Kp = derived([landingTime, takeOffTime, noaaKp], ([$landingTime, $takeOffTime, $noaaKp]) => {
@@ -194,11 +209,9 @@
 
         const handleOfpChange = async () => {
             const inCache = await isInCache();
-            if (inCache && get(Kp) !== undefined) { // if offline we still need to load the predictions if not loaded yet
-                //console.log('ping noaa (ofp change)'); //predictedKpUpdate will do the real load if needed
+            if (inCache && get(Kp) !== undefined) {
                 fetch('CONF_NOAA_KP_JSON').catch(() => {return;});
             }else{
-                //console.log('loading noaa kp store (ofp change)');
                 fetchNoaaKpAndSet();
             }
         };
