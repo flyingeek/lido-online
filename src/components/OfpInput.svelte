@@ -31,6 +31,12 @@
         );
         return text.slice(0, start) + cleanedCrewPairingText + text.slice(end);
     };
+    const removePersonalFlightDetails = (text) =>
+        text
+            .replace(/\b(FLIGHT\s+PLANNING\s+BY\s+(?:DSP\s+)?)[^-]*?\d{6,}\s*(?=--AIRPORT\b)/giu, '$1')
+            .replace(/\b(CAPTAIN\s+NAME:\s*)[^:]*?(?=\s+SIGNATURE\s*:)/giu, '$1');
+    const sanitizeOFPText = (text) =>
+        removePersonalFlightDetails(removeCrewPairingDetails(text));
     const getOFPText = async (source) => {
         const pdfjsLib = window['pdfjs-dist/build/pdf'];
         const ofpPages = [];
@@ -50,7 +56,7 @@
                 ofpPages.push(pageText); // for ROSTERING and TSV
             }
         }
-        return removeCrewPairingDetails(ofpPages.join("\n"));
+        return sanitizeOFPText(ofpPages.join("\n"));
     };
     const getOfp2MapData = (file) => {
         const reader = new FileReader();
@@ -209,7 +215,7 @@
         });
     };
     function reload(text, importedTakeOFF = undefined, save = false) {
-        text = removeCrewPairingDetails(text);
+        text = sanitizeOFPText(text);
         $showGramet = false; // must be set here and not in App.svelte (why ?)
         preload();
         return ready.promise.then(() => {
